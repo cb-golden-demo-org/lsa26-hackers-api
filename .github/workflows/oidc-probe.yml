@@ -1,0 +1,27 @@
+name: oidc-probe
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "oidc-probe"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show env and vars and attempt OIDC token
+        run: |
+          echo "=== GITHUB CONTEXT ==="
+          echo "repo=$GITHUB_REPOSITORY ref=$GITHUB_REF actor=$GITHUB_ACTOR"
+          env | sort
+          echo "=== VARS JSON ==="
+          cat "$GITHUB_EVENT_PATH" | head -c 20000
+          echo
+          echo "=== TOKEN ==="
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          echo "$TOKEN" | head -c 20000
+          echo
+          echo "=== OIDC TOKEN JWT (python decode) ==="
+          echo "$TOKEN" | python3 -c "import sys,json,base64; d=json.load(sys.stdin); t=d['value']; print(t); p=t.split('.')[1]; p+='='*(-len(p)%4); print(base64.urlsafe_b64decode(p).decode())"
